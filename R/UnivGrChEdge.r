@@ -154,23 +154,23 @@ Edge.dens <- function(w, n=1, cum) {
 #'
 #' @export
 GrCh.dens <- function(x, cum, beta = NULL, normalize = FALSE) {
-  
+
   cum <- as.numeric(cum)
   k <- length(cum)
-  
+
   if (k < 3L) {
     stop("cum must contain at least mean, variance, and kappa_3.")
   }
-  
+
   muX <- cum[1L]
   VX  <- cum[2L]
-  
+
   if (!is.finite(VX) || VX <= 0) {
     stop("cum[2] must be a positive variance.")
   }
-  
+
   H <- GC.Design(x, cum)
-  
+
   if (is.null(beta)) {
     beta <- rep(1, k - 2L)
   } else {
@@ -179,18 +179,18 @@ GrCh.dens <- function(x, cum, beta = NULL, normalize = FALSE) {
       stop("beta must have length length(cum) - 2.")
     }
   }
-  
+
   q <- 1 + as.numeric(H %*% beta)
-  
+
   dens <- q * stats::dnorm(x, mean = muX, sd = sqrt(VX))
-  
+
   if (normalize) {
     z <- sum(diff(x) * (head(dens, -1L) + tail(dens, -1L)) / 2)
     if (is.finite(z) && z > 0) {
       dens <- dens / z
     }
   }
-  
+
   dens
 }
 
@@ -200,9 +200,9 @@ GrCh.dens <- function(x, cum, beta = NULL, normalize = FALSE) {
 
 
 #' Squared Gram-Charlier density of order K
-#' 
+#'
 #' Fits the squared polynomial Gram-Charlier density of order K
-#' 
+#'
 #' \deqn{
 #' f_{{X}}\left( {x}\right) =\left(
 #' 1+\sum_{k=3}^{\infty }\frac{1}{k!}{B}_{k}\left( 0,0,%
@@ -212,7 +212,7 @@ GrCh.dens <- function(x, cum, beta = NULL, normalize = FALSE) {
 #' }
 #'
 #' The parameters are estimated by [GrCh.squ.MLE()] or by [GrCh.minE()].
-#' 
+#'
 #' @param x     vector of evaluation points
 #' @param  param  c(mu, s2, alpha3, alpha4, ..., alphaK)
 #'
@@ -236,30 +236,30 @@ GrCh.dens <- function(x, cum, beta = NULL, normalize = FALSE) {
 #'
 #' @export
 GrCh.dens.squ <- function(x, param) {
-  
+
   K <- length(param)
-  
+
   if (K < 2) {
     stop("param must contain at least mu and s2")
   }
-  
+
   mu <- param[1]
   s2 <- param[2]
-  
+
   # Variance must be positive
   if (!is.finite(s2) || s2 <= 0) {
     return(rep(NA_real_, length(x)))
   }
-  
+
   # Standardized variable
   z <- (x - mu) / sqrt(s2)
-  
+
   # Build alpha vector: alpha1 = alpha2 = 0
   alpha <- numeric(K)
   if (K > 2) {
     alpha[3:K] <- param[3:K]
   }
-  
+
   # Normalization constant
   tau_val <- 1
   if (K > 2) {
@@ -268,11 +268,11 @@ GrCh.dens.squ <- function(x, param) {
     }
   }
   tau_val <- 1 / tau_val
-  
+
   if (!is.finite(tau_val) || tau_val <= 0) {
     return(rep(NA_real_, length(x)))
   }
-  
+
   # Polynomial part: 1 + sum alpha_i H_i(z)/i!
   poly <- rep(1, length(x))
   if (K > 2) {
@@ -280,13 +280,13 @@ GrCh.dens.squ <- function(x, param) {
       poly <- poly + alpha[i] * hermite_polynomial(i, z) / factorial(i)
     }
   }
-  
+
   # Density
   dens <- tau_val * (poly^2) * stats::dnorm(x, mean = mu, sd = sqrt(s2))
-  
+
   # safeguard
   dens[!is.finite(dens)] <- NA_real_
-  
+
   return(dens)
 }
 
@@ -315,7 +315,7 @@ Edge.dens.squ <- function(w,cum) {
   skewX <- cum[3]
   kurtX <- cum[4]
 
-  tau <- ( 1 + skewX^2 / 6 + kurtX^2 / 6 + skewX^4 * 5 / 9 )^(-1)
+  tau <- ( 1 + skewX^2 / 6 + kurtX^2 / 24 + skewX^4 * 5 / 36 )^(-1)
            scale <- sqrt(n) / sqrt(varX)
            z <- (w - muX) * scale
 
@@ -504,10 +504,10 @@ Edge.squ.MLE <- function(data, start, method = "BFGSR", ...) {
 
 
 
-#' Integrated Squared Gram Charlier density 
-#' 
+#' Integrated Squared Gram Charlier density
+#'
 #' Provides the integral for any order k of the suared polynomial density
-#' 
+#'
 #' \deqn{
 #' f_{{X}}\left( {x}\right) =\left(
 #' 1+\sum_{k=3}^{\infty }\frac{1}{k!}{B}_{k}\left( 0,0,%
@@ -517,11 +517,11 @@ Edge.squ.MLE <- function(data, start, method = "BFGSR", ...) {
 #' }
 #'
 #' The parameters are estimated by [GrCh.squ.MLE()] or [GrCh.minE()]
-#' 
-#' 
+#'
+#'
 #' @param x vector of values
 #' @param param vector c(mu, sigma2, a3, ... ak)
-#' 
+#'
 #' @export
 GrCh.Int.squ <- function(x,param){
   k=length(param)
